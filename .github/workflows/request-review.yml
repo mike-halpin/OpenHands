@@ -1,0 +1,28 @@
+name: Request owner review
+
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  request-review:
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.user.login != 'mike-halpin' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request review from mike-halpin
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pull_number = context.issue.number;
+            const reviewer = 'mike-halpin';
+            const { data: reviews } = await github.rest.pulls.listRequestedReviewers({
+              owner, repo, pull_number
+            });
+            if (reviews.users.some(user => user.login === reviewer)) return;
+            await github.rest.pulls.requestReviewers({
+              owner, repo, pull_number, reviewers: [reviewer]
+            });
